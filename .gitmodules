@@ -1,0 +1,3 @@
+[submodule "components/swd-esp"]
+	path = components/swd-esp
+	url = git@github.com:MarkoMackic/swd-esp.git
