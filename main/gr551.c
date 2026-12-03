@@ -9,6 +9,11 @@
 #include <freertos/FreeRTOS.h>
 #include <freertos/task.h>
 
+#define MUST_ESPOK(a) if( a != ESP_OK) {\
+    ESP_LOGE(TAG, "Fail %s", #a);\
+    return;\
+};
+
 void app_main(void)
 {
     static const char *TAG = "main";
@@ -47,42 +52,37 @@ void app_main(void)
         return;
     }
 
-    uint32_t flash_start = 0x1070000;
-    uint32_t flash_end = 0x107FFFF;
-    uint32_t incr = 1024;
-    uint8_t *buffer = calloc(incr, sizeof(uint8_t));
-    if (buffer == 0)
-    {
-        ESP_LOGE(TAG, "Not able to alloc");
-        swd_off();
-        return;
-    }
-    while (flash_start != flash_end)
-    {
+    // green led pin MSIO0, red MSIO1
+    uint32_t PIN_MUX = 0xA000E000;
+    uint32_t MSIO_CFG_BASE = 0xA000C500;
+    // only 4 bits  (for 4 msios)
+    uint32_t MSIO_VAL = PIN_MUX + 0x220;
+    uint32_t MSIO_PAD_MUX_CTRL = PIN_MUX + 0x294;
+
+    // mux all MISOs to MSIO
+    MUST_ESPOK(swd_write_word(MSIO_PAD_MUX_CTRL, 0x77777))
+    // enable outputs and input with inital value of 0b1101 since leds are active low, we wanna 
+    // flash the green one, also disable 
+    uint32_t MSIO_PAD_CFG0 =  MSIO_CFG_BASE + 0x3C;
+    uint32_t init_pad0_cfg = 0x0DFF;
+    MUST_ESPOK(swd_write_word(MSIO_PAD_CFG0, init_pad0_cfg))
+
+    // set msios digital mode
+    uint32_t MSIO_PAD_CFG1 = MSIO_CFG_BASE + 0x40;
+    MUST_ESPOK(swd_write_word(MSIO_PAD_CFG1, 0xFF));
+
+    int n = 5;
+
+    while(n--) {
+        MUST_ESPOK(swd_write_word(MSIO_PAD_CFG0,init_pad0_cfg | 0xFF << 8))
         vTaskDelay(pdMS_TO_TICKS(1000));
-        ESP_LOGI(TAG, "Reading from 0x%08x", flash_start);
-        uint8_t tries = 0;
-        while (tries < 5)
-        {
-            if (swd_read_memory(flash_start, buffer, incr) == ESP_OK)
-            {
-                ESP_LOG_BUFFER_HEXDUMP(TAG, buffer, incr, ESP_LOG_INFO);
-                memset(buffer, 0, incr);
-                flash_start += incr;
-                break;
-            }
-            else
-            {
-                ESP_LOGE(TAG, "FAIL to read 0x%08x", flash_start);
-                vTaskDelay(pdMS_TO_TICKS(2000));
-                tries++;
-            }
-        }
-        if (tries == 5)
-        {
-            ESP_LOGE(TAG, "Failed to read memory");
-            swd_off();
-            return;
-        }
+        MUST_ESPOK(swd_write_word(MSIO_PAD_CFG0, init_pad0_cfg))
+        vTaskDelay(pdMS_TO_TICKS(1000));
     }
+
+    ESP_LOGI("main", "If you have seen green light flash for 5 times, connect the debuggr");
+    
+    swd_dispose(0);
+
+    return;
 }
