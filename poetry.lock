@@ -553,6 +553,21 @@ pemicro = ["pyocd_pemicro (>=1.0.6)"]
 test = ["coverage", "flake8", "pylint", "pytest (>=6.2)", "pytest-cov", "tox"]
 
 [[package]]
+name = "pyserial"
+version = "3.5"
+description = "Python Serial Port Extension"
+optional = false
+python-versions = "*"
+groups = ["main"]
+files = [
+    {file = "pyserial-3.5-py2.py3-none-any.whl", hash = "sha256:c4451db6ba391ca6ca299fb3ec7bae67a5c55dde170964c7a14ceefec02f2cf0"},
+    {file = "pyserial-3.5.tar.gz", hash = "sha256:3c77e014170dfffbd816e6ffc205e9842efb10be9f58ec16d3e8675b4925cddb"},
+]
+
+[package.extras]
+cp2110 = ["hidapi"]
+
+[[package]]
 name = "pyusb"
 version = "1.3.1"
 description = "Easy USB access for Python"
@@ -747,4 +762,4 @@ type = ["pytest-mypy (>=1.0.1) ; platform_python_implementation != \"PyPy\""]
 [metadata]
 lock-version = "2.1"
 python-versions = ">=3.11"
-content-hash = "510e84347b563a79f7bd96534b0ee439902b980c59f9f2d9d77c88d3aa335a6f"
+content-hash = "3008ae4114488aade44b8e98795ed0adfa5a62a2917908f605b49c65290b963f"
