@@ -9,7 +9,7 @@ addr_start = int.from_bytes(binascii.unhexlify(input("Enter start addr: ").split
 addr_end = int.from_bytes(binascii.unhexlify(input("Enter end addr: ").split("x")[-1]))
 filename = input("enter filename to save to: ")
 
-assert addr_end > addr_start, "end address must be larger"
+assert addr_end >= addr_start, "end address must be larger or equal"
 
 with serial.Serial('/dev/ttyACM0', 115200) as ser:
     b = struct.pack('<II', addr_start, addr_end);
