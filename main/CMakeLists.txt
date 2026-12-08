@@ -1,2 +1,11 @@
-idf_component_register(SRCS "gr551.c"
-                    INCLUDE_DIRS ".")
+idf_component_register(
+    SRCS
+        "gr551.c"
+        "helpers.c"
+        "cmds/read_memory.c"
+        "cmds/read_register.c"
+        "cmds/write_memory.c"
+    INCLUDE_DIRS 
+        "."
+    WHOLE_ARCHIVE
+)

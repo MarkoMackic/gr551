@@ -14,17 +14,27 @@
 #include <esp_random.h>
 #include <driver/uart.h>
 #include <assert.h>
+#include <uart_cmd.h>
 
 #define UART_NUM UART_NUM_0
+
+static uart_cmd_handler uart_cmds[255] = {NULL};
+
+esp_err_t register_uart_handler(uint8_t cmd_byte, uart_cmd_handler handler) {
+    ESP_LOGI("main", "Registering %d -> %p", cmd_byte, handler);
+
+    if(uart_cmds[cmd_byte] != NULL) {
+        return ESP_FAIL;
+    }
+    uart_cmds[cmd_byte] = handler;
+    return ESP_OK;
+}
 
 void step_instr() {
     ESP_ERROR_CHECK(swd_write_word(DBG_HCSR, DBGKEY | C_DEBUGEN | C_MASKINTS | C_STEP));
     ESP_ERROR_CHECK(swd_wait_until_halted());
 }
 
-uint32_t from_uint8t_le_arr_ptr(uint8_t* ptr) {
-    return (*(ptr + 3) << 24) | (*(ptr + 2) << 16) | (*(ptr + 1) << 8) | *ptr; 
-}
 
 void app_main(void)
 {
@@ -107,40 +117,37 @@ void app_main(void)
         vTaskDelay(pdMS_TO_TICKS(100));
     }
 
+    uint32_t current_pc;
+    swd_read_core_register(15, &current_pc);
+    ESP_LOGI("main", "PC at %x", current_pc);
+
+
+
+
     //ESP_LOGI("main", "If you have seen green light flash for 5 times, connect the debuggr");
 
-    size_t data_avail;
-    uint8_t addresses[8];
-    uint8_t* buffer = calloc(1024, sizeof(uint8_t));
+    uint8_t cmd;
 
     while(1) { 
-        ESP_ERROR_CHECK(uart_get_buffered_data_len(UART_NUM, &data_avail));
-        // we need 2 uint32 values, so 8 bytes
-        assert(data_avail <= 8);
-        //ESP_LOGI("main", "Serial data avail: %d", data_avail);
-     
-        if(data_avail == 8) { 
-            // read adresses, write data back 
-            assert(uart_read_bytes(UART_NUM, addresses, 8, pdMS_TO_TICKS(100)) == 8);
-            uint32_t first_addr = from_uint8t_le_arr_ptr(addresses);
-            uint32_t second_addr = from_uint8t_le_arr_ptr(addresses + 4);
-            while(first_addr < second_addr) {
-                // is this right? 
-                int send_size = second_addr - first_addr >= 1024 ? 1024 : second_addr - first_addr + 1;
-                ESP_ERROR_CHECK(swd_read_memory(first_addr, buffer, send_size));
-                assert(uart_write_bytes(UART_NUM, buffer, send_size) == send_size);
-                ESP_ERROR_CHECK(uart_wait_tx_done(UART_NUM, pdMS_TO_TICKS(100)));
+        // read command 
+        int num_read = uart_read_bytes(UART_NUM, &cmd, 1, pdMS_TO_TICKS(100));
 
-                first_addr += send_size;
-            }
-            
-            // if we got any commands in meantime , ignore
-            ESP_ERROR_CHECK(uart_flush(UART_NUM));
+        if(num_read != 1) {
+            uart_flush(UART_NUM);
+            continue;
         }
+        
+        assert(uart_cmds[cmd] != NULL);
 
-        vTaskDelay(1);
+        uart_cmds[cmd](UART_NUM);
 
+        ESP_ERROR_CHECK(uart_wait_tx_done(UART_NUM, pdMS_TO_TICKS(100)));
+        // if we got any more commands while this was processing, discard
+        uart_flush(UART_NUM);
+        
     }
+    vTaskDelay(1);
+
+}
 
    
-}
