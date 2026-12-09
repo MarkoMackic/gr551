@@ -5,6 +5,10 @@ idf_component_register(
         "cmds/read_memory.c"
         "cmds/read_register.c"
         "cmds/write_memory.c"
+        "cmds/write_register.c"
+        "cmds/halt.c"
+        "cmds/run.c"
+        "cmds/wait_halted.c"
     INCLUDE_DIRS 
         "."
     WHOLE_ARCHIVE

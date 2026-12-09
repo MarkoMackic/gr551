@@ -92,10 +92,10 @@ void app_main(void)
     uint32_t PIN_MUX = 0xA000E000;
     uint32_t MSIO_CFG_BASE = 0xA000C500;
     // only 4 bits  (for 4 msios)
-    uint32_t MSIO_VAL = PIN_MUX + 0x220;
+    // uint32_t MSIO_VAL = PIN_MUX + 0x220;
     uint32_t MSIO_PAD_MUX_CTRL = PIN_MUX + 0x294;
 
-    // mux all MISOs to MSIO
+    // mux all MISOs to MSIOs
     ESP_ERROR_CHECK(swd_write_word(MSIO_PAD_MUX_CTRL, 0x77777));
     // enable outputs and input with inital value of 0b1101 since leds are active low, we wanna 
     // flash the green one, also disable 
@@ -120,11 +120,6 @@ void app_main(void)
     uint32_t current_pc;
     swd_read_core_register(15, &current_pc);
     ESP_LOGI("main", "PC at %x", current_pc);
-
-
-
-
-    //ESP_LOGI("main", "If you have seen green light flash for 5 times, connect the debuggr");
 
     uint8_t cmd;
 

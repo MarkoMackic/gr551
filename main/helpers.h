@@ -10,6 +10,9 @@
 #include <esp_log.h>
 #include <swd_host.h>
 
+#define MAX(a,b) ((a) > (b) ? (a) : (b))
+#define MIN(a,b) ((a) < (b) ? (a) : (b))
+
 uint32_t from_uint8t_le_arr_ptr(uint8_t* ptr);
 
 #endif

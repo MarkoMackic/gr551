@@ -2,6 +2,4 @@ Read flash of GR5513BENDU and dump over serial port.
 
 All you need is esp-idf to build this.
 
-Mostly not working, still in progress.
-
-
+Works for r/w ops on registers and memmapped io.

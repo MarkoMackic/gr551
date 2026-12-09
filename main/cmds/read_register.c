@@ -15,5 +15,5 @@ esp_err_t read_register(uint8_t port){
 
 
 __attribute__((constructor)) static void register_uart_cmd(void) { 
-    register_uart_handler(1, read_register);   
+    register_uart_handler(CMD_READ_REG, read_register);   
 }
