@@ -2,8 +2,7 @@
 #include <helpers.h>
 
 esp_err_t run(uint8_t port){
-    ESP_ERROR_CHECK();
-    swd_run_target()
+    ESP_ERROR_CHECK(swd_run_target());
     return ESP_OK;
 }
 

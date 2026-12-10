@@ -1,4 +1,4 @@
-#!/usr/bin/python
+#!/usr/bin/env python
 
 from re import A
 
@@ -6,8 +6,6 @@ import os
 import binascii
 import sys
 import configparser
-from contextlib import nullcontext
-
 from debugger import serial_device
 
 assert len(sys.argv) >= 2 and len(sys.argv) <= 3, "only config file should be passed, or config file and section name"
@@ -30,7 +28,7 @@ is_stdout = out.strip() == "stdout"
 
 
 def readmem(dbgr: serial_device.SerialDebugger):
-    for b in dbgr.get_memory_view(addr_start, dump_size):
+    for b in dbgr.read_memory(addr_start, dump_size):
         print(b.hex())
 
 
@@ -39,12 +37,32 @@ def readpc(dbgr: serial_device.SerialDebugger):
     
 
 def writepc(dbg: serial_device.SerialDebugger):
-    pass
+    dbgr.set_register_value(15, int.from_bytes(binascii.unhexlify(input("ENter pc hex: ").split("x")[-1])))
+
+def run(dbg: serial_device.SerialDebugger):
+    dbgr.run()
+
+def simpleprog(dbg: serial_device.SerialDebugger):
+    # shuffles between green and red led on board
+    with open("test_asm_blink/blink_leds", "rb") as f:
+        program = f.read()
+        dbg.load_simple_program_and_run(0x800000, program)
+
+def halt(dbgr: serial_device.SerialDebugger):
+    dbgr.halt()
+
+def wait_halted(dbg: serial_device.SerialDebugger):
+    dbgr.wait_halted()
+
 
 cmd_arr = {
     "readmem": readmem,
     "readpc": readpc,
-    "writepc": writepc
+    "writepc": writepc,
+    "simpleprog": simpleprog,
+    "run": run,
+    "halt": halt,
+    "wait_halted": wait_halted
 }
 
 

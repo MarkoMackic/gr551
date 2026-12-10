@@ -1,7 +1,7 @@
 #include <uart_cmd.h>
 #include <helpers.h>
 
-esp_err_t read_register(uint8_t port){
+esp_err_t write_register(uint8_t port){
 
     uint8_t register_num; 
     uint8_t uint32_t_conv_bytes[4];
