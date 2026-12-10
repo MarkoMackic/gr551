@@ -34,7 +34,7 @@ class SerialDebugger:
 
     def __init__(self, serial: Serial):
         self.serial = serial
-        
+
     @contextmanager
     @staticmethod
     def create(port: str, baud: int = 115200):
@@ -44,16 +44,14 @@ class SerialDebugger:
                 serial.reset_input_buffer()
                 serial.reset_output_buffer()
                 print(args)
-                print(struct.pack(*args))
-
                 serial.original_write(struct.pack(*args,**kwargs));
-            
+
             serial.write = clear_serial_before_write
 
             yield SerialDebugger(serial)
 
     @contextmanager
-    def _with_serial_timeout(self, rt = .1, wt = .1): 
+    def _with_serial_timeout(self, rt = .1, wt = .1):
         try:
             self.serial.timeout = rt
             self.serial.write_timeout = wt
@@ -62,7 +60,7 @@ class SerialDebugger:
             self.serial.timeout = None
             self.serial.write_timeout = None
 
-    
+
     def read_memory(self, addr, num_bytes, chunk_size = 1024) -> Iterable[bytes]:
         # we'll read chunks as we get them, yield
         n = 0
@@ -73,7 +71,6 @@ class SerialDebugger:
                 bytes_read = self.serial.read(to_read)
                 assert len(bytes_read) == to_read, f"should be good {bytes_read} != {to_read}"
                 n+=to_read
-                print(n, to_read, len(bytes_read), num_bytes)
                 yield bytes_read
 
     def write_memory(self, addr, num_bytes, content: Iterable[bytes]):
@@ -83,10 +80,24 @@ class SerialDebugger:
             self.serial.original_write(c)
             num_bytes-=len(c) if isinstance(c, bytes) else 1 #probably char
         while(self.serial.out_waiting != 0):
-            sleep(.1) 
-                      
-          
-        assert num_bytes == 0, "all content must be delivered, not less, not more"                
+            print("HERE")
+            sleep(.1)
+
+
+        assert num_bytes == 0, "all content must be delivered, not less, not more"
+
+    def make_sure_memory(self, addr, num_bytes, content):
+        to_write = None
+        if isinstance(content, bytes):
+            to_write = content
+        elif isinstance(content, Iterable):
+            to_write = b''.join(content)
+        else:
+            raise RuntimeError("yo")
+
+        self.write_memory(addr, num_bytes, content)
+        read = b''.join(self.read_memory(addr, num_bytes))
+        assert to_write == read
 
     def chunked(self, b:bytes):
         for i in range(0, len(b), 1024):
@@ -96,23 +107,27 @@ class SerialDebugger:
         with self._with_serial_timeout():
             self.serial.write("<BB", Command.READ_REGISTER, reg_num)
             return struct.unpack("<I", self.serial.read(4))[0]
-    
+
     def set_register_value(self, reg_num, value):
         self.serial.write("<BBI", Command.WRITE_REGISTER, reg_num, value)
 
+    def make_sure_register_value(self, reg_num, value):
+        while self.get_register_value(reg_num) != value:
+            self.set_register_value(reg_num, value)
+            sleep(.1)
 
     def wait_halted(self):
         with self._with_serial_timeout(rt=10):
             self.serial.write("<B", Command.CMD_WAIT_HALT)
             assert self.serial.read(1) == 1 # halt success
-         
+
 
     def halt(self):
-        self.serial.write("<B", Command.CMD_HALT) 
+        self.serial.write("<B", Command.CMD_HALT)
 
     def run(self):
-        self.serial.write("<B", Command.CMD_RUN) 
-        
+        self.serial.write("<B", Command.CMD_RUN)
+
     def load_simple_program_and_run(self, ram_begin_addr, program:bytes):
         # load memory,
         # verify memory
